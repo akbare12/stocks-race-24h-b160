@@ -11,3 +11,5 @@ Deterministic long-only bot built on the kit SDK (`vendor/makefun-bars.ts`):
 - SPYX pacer: $6 flips every 45 bars from bar 120 until 26 fills are banked.
 - Buys are capped by weight room with a $42 cash reserve; sells close the full
   held quantity. Buy slippage cap 60 bps, sell slippage cap 120 bps.
+- The NVDAX mean is built from actual bars only, so a missing bar never injects
+  a duplicated stale close into the signal.

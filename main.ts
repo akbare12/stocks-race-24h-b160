@@ -19,8 +19,8 @@ await runBars({
     for (const f of batch.fills) if (f.status === 'filled') filled++;
     const bar = batch.seq - state.warmupBars;
     if (state.warmingUp || bar < 0) {
-      const warm = state.close('NVDAX');
-      if (warm !== null) nvdaCloses.push(Number(warm));
+      const warmBar = batch.bars.find((b) => b.symbol === 'NVDAX');
+      if (warmBar) nvdaCloses.push(Number(BigInt(warmBar.c)));
       return [];
     }
     const unit = 10n ** BigInt(state.hello.capital.quote_scale);
@@ -45,9 +45,11 @@ await runBars({
       return true;
     };
 
-    // Record NVDAX close history (warm-up bars included above).
+    // Record NVDAX close history from actual bars only (warm-up included above),
+    // so a missing bar never duplicates a stale close into the 102-bar mean.
+    const nvdaBar = batch.bars.find((b) => b.symbol === 'NVDAX');
     const nvdaClose = state.close('NVDAX');
-    if (nvdaClose !== null) nvdaCloses.push(Number(nvdaClose));
+    if (nvdaBar) nvdaCloses.push(Number(BigInt(nvdaBar.c)));
     if (nvdaCloses.length > 400) nvdaCloses.splice(0, nvdaCloses.length - 400);
 
     // Sleeve exit at bar 1410 (retry while still held, spaced past fill latency).
@@ -87,7 +89,7 @@ await runBars({
     }
     // NVDAX entry: close at least 46bps below its 102-bar mean, $49, max 2 tranches,
     // 29-bar cooldown, no entries after bar 1258.
-    if (!nvdaExiting && nvdaClose !== null && bar <= 1258 && nvdaTranches < 2
+    if (!nvdaExiting && nvdaBar && nvdaClose !== null && bar <= 1258 && nvdaTranches < 2
       && bar - nvdaLastEntryBar >= 29 && bar - nvdaLastExitBar >= 29
       && nvdaCloses.length >= 102) {
       const window = nvdaCloses.slice(-102);
